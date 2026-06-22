@@ -1,0 +1,285 @@
+---
+import MainLayout from '../layouts/MainLayout.astro';
+import PlaylistCard from '../components/ui/PlaylistCard.astro';
+import SongCard from '../components/ui/SongCard.astro';
+
+// Playlists & albums are loaded client-side so we skip server-side fetch here
+// to avoid duplicating SSR logic (MainLayout already guards auth).
+---
+
+<MainLayout title="Home">
+
+  <!-- Greeting -->
+  <section class="mb-8">
+    <h1
+      class="text-3xl font-bold mb-1"
+      style="font-family: 'Outfit', sans-serif; color: #F5F5F5;"
+    >
+      Good
+      <span id="greeting-time" style="color: #FF6B00;">evening</span>
+    </h1>
+    <p class="text-sm" style="color: #8A8A8A;">What do you want to listen to today?</p>
+  </section>
+
+  <!-- Quick Actions -->
+  <section class="mb-10">
+    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+      <a
+        href="/add"
+        class="flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-150 no-underline group hover:scale-[1.02]"
+        style="background: #1E1E1E; border: 1px solid #3A3A3A;"
+      >
+        <div class="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0" style="background: rgba(255,107,0,0.15);">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FF6B00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="16"/><line x1="8" x2="16" y1="12" y2="12"/>
+          </svg>
+        </div>
+        <span class="text-sm font-medium" style="color: #D4D4D4;">Add Music</span>
+      </a>
+      <a
+        href="/search"
+        class="flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-150 no-underline hover:scale-[1.02]"
+        style="background: #1E1E1E; border: 1px solid #3A3A3A;"
+      >
+        <div class="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0" style="background: rgba(255,214,0,0.1);">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFD600" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+          </svg>
+        </div>
+        <span class="text-sm font-medium" style="color: #D4D4D4;">Discover</span>
+      </a>
+    </div>
+  </section>
+
+  <!-- Your Songs -->
+  <section class="mb-10">
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="text-lg font-bold" style="font-family: 'Outfit', sans-serif; color: #F5F5F5;">Your Songs</h2>
+      <a href="/songs" class="text-xs font-medium no-underline hover:underline" style="color: #FF6B00;">See all</a>
+    </div>
+
+    <!-- Loading state -->
+    <div id="songs-loading" class="flex flex-col gap-2">
+      {Array.from({ length: 3 }).map(() => (
+        <div class="h-14 rounded-xl animate-pulse" style="background: #141414; border: 1px solid #3A3A3A;"></div>
+      ))}
+    </div>
+    <div id="songs-list" class="hidden flex flex-col gap-1"></div>
+    <p id="songs-empty" class="hidden text-sm py-4" style="color: #8A8A8A;">
+      No songs available.
+      <a href="/add" class="no-underline font-medium" style="color: #FF6B00;">Add some music</a>
+    </p>
+  </section>
+
+  <!-- Your Playlists -->
+  <section class="mb-10">
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="text-lg font-bold" style="font-family: 'Outfit', sans-serif; color: #F5F5F5;">Your Playlists</h2>
+      <a href="/search" class="text-xs font-medium no-underline hover:underline" style="color: #FF6B00;">Browse all</a>
+    </div>
+
+    <!-- Loading state -->
+    <div id="playlists-loading" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+      {Array.from({ length: 5 }).map(() => (
+        <div class="rounded-2xl p-4 animate-pulse" style="background: #141414; border: 1px solid #3A3A3A;">
+          <div class="aspect-square rounded-xl mb-3" style="background: #1E1E1E;"></div>
+          <div class="h-3 rounded w-3/4 mb-2" style="background: #1E1E1E;"></div>
+          <div class="h-2 rounded w-1/2" style="background: #1E1E1E;"></div>
+        </div>
+      ))}
+    </div>
+    <div id="playlists-grid" class="hidden grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4"></div>
+    <p id="playlists-empty" class="hidden text-sm py-4" style="color: #8A8A8A;">
+      No playlists yet.
+      <a href="#" id="link-create-playlist" class="no-underline font-medium" style="color: #FF6B00;">Create your first one</a>
+    </p>
+  </section>
+
+  <!-- Recent Albums -->
+  <section>
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="text-lg font-bold" style="font-family: 'Outfit', sans-serif; color: #F5F5F5;">Albums</h2>
+    </div>
+
+    <div id="albums-loading" class="flex gap-4 overflow-x-auto pb-2">
+      {Array.from({ length: 6 }).map(() => (
+        <div class="rounded-2xl p-4 flex-shrink-0 w-40 animate-pulse" style="background: #141414; border: 1px solid #3A3A3A;">
+          <div class="aspect-square rounded-xl mb-3" style="background: #1E1E1E;"></div>
+          <div class="h-3 rounded w-3/4 mb-2" style="background: #1E1E1E;"></div>
+          <div class="h-2 rounded w-1/2" style="background: #1E1E1E;"></div>
+        </div>
+      ))}
+    </div>
+    <div id="albums-row" class="hidden flex gap-4 overflow-x-auto pb-2"></div>
+    <p id="albums-empty" class="hidden text-sm py-2" style="color: #8A8A8A;">No albums found.</p>
+  </section>
+
+</MainLayout>
+
+<script>
+  import { getAllSongs, formatDuration, coverUrl } from '../lib/songs';
+  import { getPlaylists } from '../lib/playlists';
+  import { getAlbums } from '../lib/albums';
+
+  document.addEventListener('astro:page-load', () => {
+    // ── Greeting by time of day ──────────────────────────────
+    const greetEl = document.getElementById('greeting-time');
+    if (greetEl) {
+      const h = new Date().getHours();
+      greetEl.textContent = h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening';
+    }
+
+    // ── Load Songs ───────────────────────────────────────────
+    const songsLoading = document.getElementById('songs-loading');
+    const songsList = document.getElementById('songs-list');
+    const songsEmpty = document.getElementById('songs-empty');
+
+    async function loadSongs() {
+      if (!songsLoading || !songsList || !songsEmpty) return;
+      try {
+        const songs = await getAllSongs();
+        songsLoading.classList.add('hidden');
+        if (songs.length === 0) {
+          songsEmpty.classList.remove('hidden');
+          return;
+        }
+        songsList.classList.remove('hidden');
+        
+        // Take only the first 5 for the homepage
+        const recentSongs = songs.slice(0, 5);
+        
+        songsList.innerHTML = recentSongs.map(song => `
+          <div class="hw-song-row group flex items-center gap-3 px-3 py-2 rounded-xl transition-all duration-150 cursor-pointer hover:bg-[#1E1E1E]" data-song='${JSON.stringify(song).replace(/'/g, "&#39;")}'>
+            <div class="w-8 flex items-center justify-center flex-shrink-0">
+              <button class="hw-song-play-btn text-hw-orange transition-all hover:scale-110 hidden group-hover:block" aria-label="Play ${song.title}">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              </button>
+              <span class="text-sm tabular-nums group-hover:hidden" style="color: #8A8A8A;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/></svg>
+              </span>
+            </div>
+            <div class="w-10 h-10 rounded-lg flex-shrink-0 overflow-hidden relative" style="background: #1E1E1E;">
+              <img src="${coverUrl(song.id_song)}" alt="${song.title}" class="w-full h-full object-cover" loading="lazy" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+              <div class="absolute inset-0 items-center justify-center hidden" style="background: #1E1E1E;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3A3A3A" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+              </div>
+            </div>
+            <div class="flex-1 min-w-0">
+              <p class="text-sm font-medium truncate" style="color: #F5F5F5;">${song.title}</p>
+              <p class="text-xs truncate" style="color: #8A8A8A;">${song.authors ?? 'Unknown artist'}</p>
+            </div>
+            <p class="text-xs truncate hidden sm:block w-20 text-right" style="color: #8A8A8A;" title="Playbacks">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="inline mb-0.5 mr-1"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              ${song.playbacks_count ?? 0}
+            </p>
+            <p class="text-xs tabular-nums w-10 text-right flex-shrink-0" style="color: #8A8A8A;">${formatDuration(song.duration)}</p>
+          </div>
+        `).join('');
+
+        import('../lib/player').then(({ getPlayer }) => {
+          songsList.querySelectorAll<HTMLElement>('.hw-song-row').forEach((row) => {
+            row.addEventListener('click', () => {
+              const raw = row.dataset.song;
+              if (!raw) return;
+              getPlayer().play(JSON.parse(raw));
+            });
+          });
+        });
+
+      } catch (e) {
+        console.error(e);
+        songsLoading.classList.add('hidden');
+        songsEmpty.classList.remove('hidden');
+      }
+    }
+
+    // ── Load Playlists ───────────────────────────────────────
+    const playlistsLoading = document.getElementById('playlists-loading');
+    const gridEl = document.getElementById('playlists-grid');
+    const playlistsEmpty = document.getElementById('playlists-empty');
+
+    async function loadPlaylists() {
+      if (!playlistsLoading || !gridEl || !playlistsEmpty) return;
+      try {
+        const playlists = await getPlaylists();
+        playlistsLoading.classList.add('hidden');
+        if (playlists.length === 0) {
+          playlistsEmpty.classList.remove('hidden');
+          return;
+        }
+        gridEl.classList.remove('hidden');
+        gridEl.innerHTML = playlists.map((p) => `
+          <a
+            href="/playlist/${p.id_playlist}"
+            class="group flex flex-col gap-3 p-4 rounded-2xl transition-all duration-200 hover:scale-[1.02] no-underline"
+            style="background: #141414; border: 1px solid #3A3A3A;"
+          >
+            <div class="w-full aspect-square rounded-xl flex items-center justify-center text-3xl font-bold"
+              style="background: rgba(255,107,0,0.1); font-family: 'Outfit', sans-serif; color: #FF6B00;">
+              ${p.name.charAt(0).toUpperCase()}
+            </div>
+            <div class="min-w-0">
+              <p class="text-sm font-semibold truncate" style="color: #F5F5F5;">${p.name}</p>
+              <p class="text-xs mt-0.5" style="color: #8A8A8A;">${p.song_count ?? 0} songs</p>
+            </div>
+          </a>
+        `).join('');
+      } catch {
+        playlistsLoading.classList.add('hidden');
+        playlistsEmpty.classList.remove('hidden');
+      }
+    }
+
+    // ── Load Albums ──────────────────────────────────────────
+    const albumsLoading = document.getElementById('albums-loading');
+    const albumsRow = document.getElementById('albums-row');
+    const albumsEmpty = document.getElementById('albums-empty');
+    const ALBUM_COLORS = ['#FF6B00', '#FFD600', '#CC5500', '#FF8C33', '#FFE566', '#8A8A8A'];
+
+    async function loadAlbums() {
+      if (!albumsLoading || !albumsRow || !albumsEmpty) return;
+      try {
+        const albums = await getAlbums();
+        albumsLoading.classList.add('hidden');
+        if (albums.length === 0) { albumsEmpty.classList.remove('hidden'); return; }
+        albumsRow.classList.remove('hidden');
+        albumsRow.style.display = 'flex';
+        albumsRow.innerHTML = albums.map((a, i) => {
+          const color = ALBUM_COLORS[i % ALBUM_COLORS.length];
+          return `
+            <a
+              href="/album/${a.id_album}"
+              class="group flex flex-col gap-3 p-4 rounded-2xl transition-all duration-200 hover:scale-[1.02] no-underline flex-shrink-0"
+              style="background: #141414; border: 1px solid #3A3A3A; width: 160px;"
+            >
+              <div class="w-full aspect-square rounded-xl flex items-center justify-center text-2xl font-bold"
+                style="background: ${color}22; font-family: 'Outfit', sans-serif; color: ${color};">
+                ${a.name.charAt(0).toUpperCase()}
+              </div>
+              <div class="min-w-0">
+                <p class="text-sm font-semibold truncate" style="color: #F5F5F5;">${a.name}</p>
+                ${a.release_date ? `<p class="text-xs mt-0.5" style="color: #8A8A8A;">${a.release_date.split('-')[0]}</p>` : ''}
+              </div>
+            </a>
+          `;
+        }).join('');
+      } catch {
+        albumsLoading.classList.add('hidden');
+        albumsEmpty.classList.remove('hidden');
+      }
+    }
+
+    loadSongs();
+    loadPlaylists();
+    loadAlbums();
+
+    document.getElementById('link-create-playlist')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      document.getElementById('btn-create-playlist')?.click();
+    });
+
+    window.addEventListener('hw:playlists-changed', () => {
+      loadPlaylists();
+    });
+  });
+</script>

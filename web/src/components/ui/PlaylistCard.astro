@@ -1,0 +1,66 @@
+---
+/**
+ * PlaylistCard — grid card for a playlist.
+ */
+interface Props {
+  playlist: {
+    id_playlist: string;
+    name: string;
+    description?: string | null;
+    song_count?: number;
+    is_favorite?: boolean;
+  };
+}
+
+const { playlist } = Astro.props;
+const initial = playlist.name.charAt(0).toUpperCase();
+const hues = ['#FF6B00', '#FFD600', '#CC5500', '#FF8C33', '#FFE566'];
+const color = hues[playlist.name.charCodeAt(0) % hues.length];
+---
+
+<a
+  href={`/playlist/${playlist.id_playlist}`}
+  class="group flex flex-col gap-3 p-4 rounded-2xl transition-all duration-200 hover:scale-[1.02] no-underline"
+  style="background: #141414; border: 1px solid #3A3A3A;"
+>
+  <!-- Cover placeholder -->
+  <div
+    class="w-full aspect-square rounded-xl flex items-center justify-center text-3xl font-bold relative overflow-hidden"
+    style={`background: linear-gradient(135deg, ${color}33, ${color}11);`}
+  >
+    <span style={`color: ${color}; font-family: 'Outfit', sans-serif;`}>{initial}</span>
+
+    <!-- Hover play overlay -->
+    <div
+      class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200"
+      style="background: rgba(0,0,0,0.4);"
+    >
+      <div
+        class="w-12 h-12 rounded-full flex items-center justify-center shadow-lg"
+        style="background: #FF6B00;"
+      >
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="white">
+          <polygon points="5 3 19 12 5 21 5 3"/>
+        </svg>
+      </div>
+    </div>
+
+    {playlist.is_favorite && (
+      <div class="absolute top-2 right-2">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="#FFD600" stroke="#FFD600" stroke-width="1.5">
+          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+        </svg>
+      </div>
+    )}
+  </div>
+
+  <!-- Info -->
+  <div class="min-w-0">
+    <p class="text-sm font-semibold truncate" style="color: #F5F5F5;">{playlist.name}</p>
+    {playlist.description ? (
+      <p class="text-xs truncate mt-0.5" style="color: #8A8A8A;">{playlist.description}</p>
+    ) : (
+      <p class="text-xs mt-0.5" style="color: #8A8A8A;">{playlist.song_count ?? 0} songs</p>
+    )}
+  </div>
+</a>

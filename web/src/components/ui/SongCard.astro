@@ -1,0 +1,185 @@
+---
+/**
+ * SongCard — a single song row for lists and search results.
+ */
+import { coverUrl, formatDuration } from '../../lib/songs';
+
+interface Props {
+  song: {
+    id_song: string;
+    title: string;
+    authors?: string | null;
+    albums?: string | null;
+    duration: number;
+    cover_route?: string | null;
+    playbacks_count?: number;
+    sort_order?: number;
+  };
+  index?: number;
+  showIndex?: boolean;
+  playlistId?: string;
+  totalSongs?: number;
+}
+
+const { song, index, showIndex = false, playlistId, totalSongs } = Astro.props;
+const duration = formatDuration(song.duration);
+---
+
+<div
+  class="hw-song-row group flex items-center gap-3 px-3 py-2 rounded-xl transition-all duration-150 cursor-pointer hover:bg-[#1E1E1E]"
+  data-song={JSON.stringify(song)}
+  title={`Play ${song.title}`}
+>
+  <!-- Index / play icon -->
+  <div class="w-8 flex items-center justify-center flex-shrink-0">
+    {showIndex && index !== undefined ? (
+      <span
+        class="text-sm tabular-nums group-hover:hidden"
+        style="color: #8A8A8A;"
+      >
+        {index + 1}
+      </span>
+    ) : null}
+    <button
+      class:list={[
+        'hw-song-play-btn text-hw-orange transition-all hover:scale-110',
+        showIndex ? 'hidden group-hover:block' : '',
+      ]}
+      aria-label={`Play ${song.title}`}
+    >
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+        <polygon points="5 3 19 12 5 21 5 3"/>
+      </svg>
+    </button>
+  </div>
+
+  <!-- Cover -->
+  <div
+    class="w-10 h-10 rounded-lg flex-shrink-0 overflow-hidden relative"
+    style="background: #1E1E1E;"
+  >
+    <img
+      src={coverUrl(song.id_song)}
+      alt={song.title}
+      class="w-full h-full object-cover"
+      loading="lazy"
+      onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+    />
+    <div
+      class="absolute inset-0 items-center justify-center hidden"
+      style="background: #1E1E1E;"
+    >
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3A3A3A" stroke-width="2">
+        <path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>
+      </svg>
+    </div>
+  </div>
+
+  <!-- Info -->
+  <div class="flex-1 min-w-0">
+    <p class="text-sm font-medium truncate" style="color: #F5F5F5;">{song.title}</p>
+    <p class="text-xs truncate" style="color: #8A8A8A;">{song.authors ?? 'Unknown artist'}</p>
+  </div>
+
+  <!-- Album -->
+  <p class="text-xs truncate hidden md:block w-32" style="color: #8A8A8A;">{song.albums ?? '—'}</p>
+
+  <!-- Playbacks -->
+  <p class="text-xs truncate hidden sm:block w-20 text-right" style="color: #8A8A8A;" title="Playbacks">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="inline mb-0.5 mr-1"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+    {song.playbacks_count ?? 0}
+  </p>
+
+  <!-- Reorder Buttons -->
+  {playlistId && index !== undefined && totalSongs !== undefined ? (
+    <div class="flex items-center gap-1 w-12 flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
+      <button 
+        class="hw-btn-reorder hw-btn-move-up text-[#8A8A8A] hover:text-[#FF6B00] disabled:opacity-30 disabled:hover:text-[#8A8A8A] transition-all"
+        disabled={index === 0}
+        data-playlist={playlistId}
+        data-songid={song.id_song}
+        data-neworder={index}
+        aria-label="Move Up"
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+      </button>
+      <button 
+        class="hw-btn-reorder hw-btn-move-down text-[#8A8A8A] hover:text-[#FF6B00] disabled:opacity-30 disabled:hover:text-[#8A8A8A] transition-all"
+        disabled={index === totalSongs - 1}
+        data-playlist={playlistId}
+        data-songid={song.id_song}
+        data-neworder={index + 2}
+        aria-label="Move Down"
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+    </div>
+  ) : null}
+
+  <!-- Edit Button -->
+  <button 
+    class="hw-btn-edit-song w-8 h-8 flex items-center justify-center text-[#8A8A8A] hover:text-[#F5F5F5] hover:bg-[#3A3A3A] rounded-full transition-all flex-shrink-0"
+    aria-label="Edit Song"
+  >
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+  </button>
+
+  <!-- Duration -->
+  <p class="text-xs tabular-nums w-10 text-right flex-shrink-0" style="color: #8A8A8A;">{duration}</p>
+</div>
+
+<script>
+  import { getPlayer } from '../../lib/player';
+  import { reorderSong } from '../../lib/playlists';
+  import { navigate } from 'astro:transitions/client';
+
+  document.addEventListener('astro:page-load', () => {
+    document.querySelectorAll<HTMLElement>('.hw-song-row').forEach((row) => {
+      row.addEventListener('click', (e) => {
+        // Prevent play if clicking a reorder button or edit button
+        const target = e.target as HTMLElement;
+        if (target.closest('.hw-btn-reorder') || target.closest('.hw-btn-edit-song')) return;
+
+        const raw = row.dataset.song;
+        if (!raw) return;
+        const song = JSON.parse(raw);
+        getPlayer().play(song);
+      });
+    });
+
+    document.querySelectorAll<HTMLElement>('.hw-btn-edit-song').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const row = btn.closest('.hw-song-row') as HTMLElement;
+        const raw = row.dataset.song;
+        if (!raw) return;
+        const song = JSON.parse(raw);
+        if (typeof (window as any).openEditSongModal === 'function') {
+          (window as any).openEditSongModal(song);
+        }
+      });
+    });
+
+    document.querySelectorAll<HTMLElement>('.hw-btn-reorder').forEach((btn) => {
+      btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const playlistId = btn.dataset.playlist;
+        const songId = btn.dataset.songid;
+        const newOrderStr = btn.dataset.neworder;
+
+        if (!playlistId || !songId || !newOrderStr) return;
+
+        try {
+          // Disable button while processing
+          btn.setAttribute('disabled', 'true');
+          await reorderSong(playlistId, songId, parseInt(newOrderStr, 10));
+          // Soft reload the page to reflect the new order without breaking audio
+          navigate(window.location.href);
+        } catch (err) {
+          console.error('Failed to reorder', err);
+          btn.removeAttribute('disabled');
+        }
+      });
+    });
+  });
+</script>

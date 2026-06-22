@@ -1,0 +1,99 @@
+---
+/**
+ * TopBar — search input + user controls.
+ */
+interface Props {
+  user: { id: string; username: string };
+}
+
+const { user } = Astro.props;
+---
+
+<header
+  class="flex items-center justify-between px-4 gap-4 h-14 w-full"
+  style="background-color: #141414; border-bottom: 1px solid #3A3A3A;"
+>
+  <!-- Search -->
+  <div class="flex-1 max-w-md relative">
+    <div class="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" style="color: #8A8A8A;">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+      </svg>
+    </div>
+    <input
+      id="topbar-search"
+      type="search"
+      placeholder="Search songs, artists, playlists…"
+      autocomplete="off"
+      class="w-full pl-10 pr-4 py-2 rounded-full text-sm outline-none transition-all"
+      style="background: #1E1E1E; border: 1px solid #3A3A3A; color: #D4D4D4;"
+    />
+  </div>
+
+  <!-- User info + logout -->
+  <div class="flex items-center gap-3">
+    <div class="flex items-center gap-2.5">
+      <div
+        class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold"
+        style="background: linear-gradient(135deg, #FF6B00, #CC5500); color: white;"
+      >
+        {user.username.charAt(0).toUpperCase()}
+      </div>
+      <span class="text-sm font-medium hidden sm:block" style="color: #D4D4D4;">{user.username}</span>
+    </div>
+    <button
+      id="btn-logout"
+      class="px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-150 hover:bg-hw-black-lighter"
+      style="color: #8A8A8A;"
+      title="Logout"
+    >
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/>
+      </svg>
+    </button>
+  </div>
+</header>
+
+<script>
+  import { navigate } from 'astro:transitions/client';
+
+  document.addEventListener('astro:page-load', () => {
+    // ── Search (debounced navigation) ───────────────────────────
+    const searchInput = document.getElementById('topbar-search') as HTMLInputElement;
+    if (!searchInput) return;
+
+    let debounceTimer: ReturnType<typeof setTimeout>;
+
+    // Pre-fill if already on search page
+    const params = new URLSearchParams(window.location.search);
+    if (params.has('q') && window.location.pathname === '/search') {
+      searchInput.value = params.get('q')!;
+    } else {
+      searchInput.value = ''; // clear when navigating away
+    }
+
+    searchInput.addEventListener('input', () => {
+      clearTimeout(debounceTimer);
+      const q = searchInput.value.trim();
+      if (!q) return;
+      debounceTimer = setTimeout(() => {
+        navigate(`/search?q=${encodeURIComponent(q)}`);
+      }, 450);
+    });
+
+    searchInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        clearTimeout(debounceTimer);
+        const q = searchInput.value.trim();
+        if (q) navigate(`/search?q=${encodeURIComponent(q)}`);
+      }
+    });
+
+    // ── Logout ──────────────────────────────────────────────────
+    document.getElementById('btn-logout')?.addEventListener('click', async () => {
+      // Clear cookie by calling logout (no dedicated endpoint → set expired cookie)
+      document.cookie = 'auth_token=; Max-Age=0; path=/;';
+      window.location.href = '/login';
+    });
+  });
+</script>

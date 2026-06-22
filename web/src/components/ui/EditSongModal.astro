@@ -1,0 +1,118 @@
+---
+/**
+ * EditSongModal — Modal to edit song metadata (title, year, authors, albums).
+ */
+---
+
+<div id="modal-edit-song" class="fixed inset-0 z-[100] hidden flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm transition-opacity">
+  <div class="w-full max-w-md rounded-2xl p-6 shadow-2xl relative" style="background: #1A1A1A; border: 1px solid #3A3A3A;">
+    
+    <div class="flex justify-between items-center mb-5">
+      <h2 class="text-xl font-bold" style="font-family: 'Outfit', sans-serif; color: #F5F5F5;">Edit Song</h2>
+      <button id="btn-close-edit" class="text-[#8A8A8A] hover:text-white transition-colors">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <form id="form-edit-song" class="flex flex-col gap-4">
+      <input type="hidden" id="edit-song-id" />
+      
+      <div>
+        <label class="block text-xs font-medium mb-1.5 uppercase tracking-wider" style="color: #8A8A8A;">Title</label>
+        <input id="edit-song-title" type="text" required class="w-full px-3 py-2.5 rounded-xl text-sm outline-none transition-all" style="background: #141414; border: 1px solid #3A3A3A; color: #D4D4D4;" />
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium mb-1.5 uppercase tracking-wider" style="color: #8A8A8A;">Year</label>
+        <input id="edit-song-year" type="number" class="w-full px-3 py-2.5 rounded-xl text-sm outline-none transition-all" style="background: #141414; border: 1px solid #3A3A3A; color: #D4D4D4;" />
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium mb-1.5 uppercase tracking-wider" style="color: #8A8A8A;">Authors (Comma separated IDs for now)</label>
+        <input id="edit-song-authors" type="text" placeholder="UUID1, UUID2..." class="w-full px-3 py-2.5 rounded-xl text-sm outline-none transition-all" style="background: #141414; border: 1px solid #3A3A3A; color: #D4D4D4;" />
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium mb-1.5 uppercase tracking-wider" style="color: #8A8A8A;">Albums (Comma separated IDs for now)</label>
+        <input id="edit-song-albums" type="text" placeholder="UUID1, UUID2..." class="w-full px-3 py-2.5 rounded-xl text-sm outline-none transition-all" style="background: #141414; border: 1px solid #3A3A3A; color: #D4D4D4;" />
+      </div>
+
+      <!-- Add Genres later -->
+
+      <div class="flex gap-3 mt-2">
+        <button type="button" id="btn-cancel-edit" class="flex-1 py-2.5 rounded-xl text-sm font-medium transition-all" style="background: #3A3A3A; color: #D4D4D4;">Cancel</button>
+        <button type="submit" id="btn-save-edit" class="flex-1 py-2.5 rounded-xl text-sm font-semibold transition-all" style="background: #FF6B00; color: white;">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  import { navigate } from 'astro:transitions/client';
+
+  // Make a global function available to open the modal
+  (window as any).openEditSongModal = function(songData: any) {
+    const modal = document.getElementById('modal-edit-song');
+    if (!modal) return;
+
+    (document.getElementById('edit-song-id') as HTMLInputElement).value = songData.id_song;
+    (document.getElementById('edit-song-title') as HTMLInputElement).value = songData.title || '';
+    (document.getElementById('edit-song-year') as HTMLInputElement).value = songData.song_year || '';
+    
+    // For now, these are just dummy inputs since getting full lists requires an API call.
+    (document.getElementById('edit-song-authors') as HTMLInputElement).value = '';
+    (document.getElementById('edit-song-albums') as HTMLInputElement).value = '';
+
+    modal.classList.remove('hidden');
+  };
+
+  document.addEventListener('astro:page-load', () => {
+    const modal = document.getElementById('modal-edit-song');
+    const btnClose = document.getElementById('btn-close-edit');
+    const btnCancel = document.getElementById('btn-cancel-edit');
+    const form = document.getElementById('form-edit-song');
+
+    if (!modal || !form) return;
+
+    const closeModal = () => modal.classList.add('hidden');
+
+    btnClose?.addEventListener('click', closeModal);
+    btnCancel?.addEventListener('click', closeModal);
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) closeModal();
+    });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const id = (document.getElementById('edit-song-id') as HTMLInputElement).value;
+      const title = (document.getElementById('edit-song-title') as HTMLInputElement).value.trim();
+      const year = (document.getElementById('edit-song-year') as HTMLInputElement).value;
+      const authorsRaw = (document.getElementById('edit-song-authors') as HTMLInputElement).value;
+      const albumsRaw = (document.getElementById('edit-song-albums') as HTMLInputElement).value;
+
+      const payload = {
+        title: title || undefined,
+        song_year: year ? parseInt(year, 10) : undefined,
+        authors: authorsRaw ? authorsRaw.split(',').map(s => s.trim()).filter(Boolean) : undefined,
+        albums: albumsRaw ? albumsRaw.split(',').map(s => s.trim()).filter(Boolean) : undefined,
+      };
+
+      try {
+        const res = await fetch(`/api/songs/update/${id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        if (!res.ok) throw new Error('Failed to update');
+
+        closeModal();
+        navigate(window.location.href);
+      } catch (err) {
+        console.error(err);
+        alert("Failed to update song");
+      }
+    });
+  });
+</script>

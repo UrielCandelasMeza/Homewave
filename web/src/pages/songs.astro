@@ -1,0 +1,119 @@
+---
+import MainLayout from '../layouts/MainLayout.astro';
+---
+
+<MainLayout title="All Songs">
+  <div class="mb-8">
+    <h1 class="text-3xl font-bold mb-2" style="font-family: 'Outfit', sans-serif; color: #F5F5F5;">
+      All Songs
+    </h1>
+    <p class="text-sm" style="color: #8A8A8A;">Browse your entire music library</p>
+  </div>
+
+  <!-- Loading state -->
+  <div id="all-songs-loading" class="flex flex-col gap-2">
+    {Array.from({ length: 8 }).map(() => (
+      <div class="h-14 rounded-xl animate-pulse" style="background: #141414; border: 1px solid #3A3A3A;"></div>
+    ))}
+  </div>
+
+  <div id="all-songs-list" class="hidden flex flex-col gap-1"></div>
+  
+  <p id="all-songs-empty" class="hidden text-sm py-8 text-center" style="color: #8A8A8A;">
+    No songs found in your library.
+    <br/><br/>
+    <a href="/add" class="px-4 py-2 rounded-lg font-medium no-underline hover:opacity-90" style="background: #FF6B00; color: white;">
+      Add Music
+    </a>
+  </p>
+
+</MainLayout>
+
+<script>
+  import { getAllSongs, formatDuration, coverUrl } from '../lib/songs';
+
+  document.addEventListener('astro:page-load', async () => {
+    const loadingEl = document.getElementById('all-songs-loading');
+    const listEl = document.getElementById('all-songs-list');
+    const emptyEl = document.getElementById('all-songs-empty');
+
+    if (!loadingEl || !listEl || !emptyEl) return;
+
+    try {
+      const songs = await getAllSongs();
+      loadingEl.classList.add('hidden');
+
+      if (songs.length === 0) {
+        emptyEl.classList.remove('hidden');
+        return;
+      }
+
+      listEl.classList.remove('hidden');
+      listEl.innerHTML = songs.map(song => `
+        <div class="hw-song-row group flex items-center gap-3 px-3 py-2 rounded-xl transition-all duration-150 cursor-pointer hover:bg-[#1E1E1E]" data-song='${JSON.stringify(song).replace(/'/g, "&#39;")}'>
+          <div class="w-8 flex items-center justify-center flex-shrink-0">
+            <button class="hw-song-play-btn text-hw-orange transition-all hover:scale-110 hidden group-hover:block" aria-label="Play ${song.title}">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            </button>
+            <span class="text-sm tabular-nums group-hover:hidden" style="color: #8A8A8A;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/></svg>
+            </span>
+          </div>
+          <div class="w-10 h-10 rounded-lg flex-shrink-0 overflow-hidden relative" style="background: #1E1E1E;">
+            <img src="${coverUrl(song.id_song)}" alt="${song.title}" class="w-full h-full object-cover" loading="lazy" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+            <div class="absolute inset-0 items-center justify-center hidden" style="background: #1E1E1E;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3A3A3A" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+            </div>
+          </div>
+          <div class="flex-1 min-w-0">
+            <p class="text-sm font-medium truncate" style="color: #F5F5F5;">${song.title}</p>
+            <p class="text-xs truncate" style="color: #8A8A8A;">${song.authors ?? 'Unknown artist'}</p>
+          </div>
+          <p class="text-xs truncate hidden sm:block w-32" style="color: #8A8A8A;">
+            ${song.albums ?? 'Single'}
+          </p>
+          <p class="text-xs truncate hidden lg:block w-20 text-right" style="color: #8A8A8A;" title="Playbacks">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="inline mb-0.5 mr-1"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            ${song.playbacks_count ?? 0}
+          </p>
+          <p class="text-xs tabular-nums w-12 text-right flex-shrink-0" style="color: #8A8A8A;">${formatDuration(song.duration)}</p>
+          <!-- Edit button hook -->
+          <button class="btn-edit-song p-2 text-hw-gray hover:text-hw-orange transition-colors opacity-0 group-hover:opacity-100" title="Edit Song" data-song='${JSON.stringify(song).replace(/'/g, "&#39;")}'>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
+            </svg>
+          </button>
+        </div>
+      `).join('');
+
+      import('../lib/player').then(({ getPlayer }) => {
+        listEl.querySelectorAll<HTMLElement>('.hw-song-row').forEach((row) => {
+          row.addEventListener('click', (e) => {
+            // Prevent play if they clicked the edit button
+            if ((e.target as Element).closest('.btn-edit-song')) return;
+            const raw = row.dataset.song;
+            if (!raw) return;
+            getPlayer().play(JSON.parse(raw));
+          });
+        });
+      });
+
+      // Hook up edit buttons
+      listEl.querySelectorAll<HTMLButtonElement>('.btn-edit-song').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const raw = btn.dataset.song;
+          if (raw) {
+            window.dispatchEvent(new CustomEvent('hw:edit-song', { detail: JSON.parse(raw) }));
+          }
+        });
+      });
+
+    } catch (e) {
+      console.error(e);
+      loadingEl.classList.add('hidden');
+      emptyEl.classList.remove('hidden');
+      emptyEl.textContent = "Failed to load songs.";
+    }
+  });
+</script>

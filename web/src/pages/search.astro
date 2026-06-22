@@ -1,0 +1,255 @@
+---
+import MainLayout from "../layouts/MainLayout.astro";
+
+const query = Astro.url.searchParams.get("q") ?? "";
+---
+
+<MainLayout title={query ? `Search: ${query}` : "Search"}>
+  <!-- Search header -->
+  <div class="mb-6">
+    <h1
+      class="text-2xl font-bold mb-1"
+      style="font-family: 'Outfit', sans-serif; color: #F5F5F5;">
+      {query ? `Results for "${query}"` : "Search"}
+    </h1>
+    {
+      !query && (
+        <p class="text-sm" style="color: #8A8A8A;">
+          Use the search bar above to find songs, artists, playlists, and
+          genres.
+        </p>
+      )
+    }
+  </div>
+
+  <!-- Results container -->
+  <div id="search-results" class="flex flex-col gap-8">
+    {
+      query && (
+        <div id="results-loading" class="flex flex-col gap-3">
+          {Array.from({ length: 5 }).map(() => (
+            <div class="flex items-center gap-3 px-3 py-2 rounded-xl animate-pulse">
+              <div class="w-8 h-8 rounded" style="background: #1E1E1E;" />
+              <div class="w-10 h-10 rounded-lg" style="background: #1E1E1E;" />
+              <div class="flex-1">
+                <div
+                  class="h-3 rounded w-48 mb-2"
+                  style="background: #1E1E1E;"
+                />
+                <div class="h-2 rounded w-32" style="background: #1E1E1E;" />
+              </div>
+            </div>
+          ))}
+        </div>
+      )
+    }
+
+    <div id="results-songs" class="hidden">
+      <h2
+        class="text-base font-semibold mb-3"
+        style="font-family: 'Outfit', sans-serif; color: #F5F5F5;">
+        Songs
+      </h2>
+      <div id="songs-list" class="flex flex-col"></div>
+    </div>
+
+    <div id="results-authors" class="hidden">
+      <h2
+        class="text-base font-semibold mb-3"
+        style="font-family: 'Outfit', sans-serif; color: #F5F5F5;">
+        Artists
+      </h2>
+      <div id="authors-list" class="flex flex-wrap gap-3"></div>
+    </div>
+
+    <div id="results-playlists" class="hidden">
+      <h2
+        class="text-base font-semibold mb-3"
+        style="font-family: 'Outfit', sans-serif; color: #F5F5F5;">
+        Playlists
+      </h2>
+      <div id="playlists-list" class="flex flex-wrap gap-3"></div>
+    </div>
+
+    <div id="results-genres" class="hidden">
+      <h2
+        class="text-base font-semibold mb-3"
+        style="font-family: 'Outfit', sans-serif; color: #F5F5F5;">
+        Genres
+      </h2>
+      <div id="genres-list" class="flex flex-wrap gap-2"></div>
+    </div>
+
+    <div
+      id="results-empty"
+      class="hidden flex flex-col items-center justify-center py-16 gap-3">
+      <svg
+        width="40"
+        height="40"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="#3A3A3A"
+        stroke-width="1.5">
+        <circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path>
+      </svg>
+      <p class="text-sm" style="color: #8A8A8A;">
+        No results found. Try a different search.
+      </p>
+    </div>
+  </div>
+</MainLayout>
+
+<script>
+  import { searchSongs, coverUrl, formatDuration } from "../lib/songs";
+  import { getPlayer } from "../lib/player";
+
+  document.addEventListener('astro:page-load', () => {
+    const query = new URLSearchParams(window.location.search).get("q") ?? "";
+
+    const loadingEl = document.getElementById("results-loading");
+    const songsSection = document.getElementById("results-songs");
+    const songsList = document.getElementById("songs-list");
+    const authorsSection = document.getElementById("results-authors");
+    const authorsList = document.getElementById("authors-list");
+    const playlistsSection = document.getElementById("results-playlists");
+    const playlistsList = document.getElementById("playlists-list");
+    const genresSection = document.getElementById("results-genres");
+    const genresList = document.getElementById("genres-list");
+    const emptyEl = document.getElementById("results-empty");
+
+    function chip(text: string, href: string) {
+      return `<a href="${href}" class="px-4 py-2 rounded-full text-sm font-medium no-underline transition-all hover:opacity-80"
+        style="background: #1E1E1E; border: 1px solid #3A3A3A; color: #D4D4D4;">${text}</a>`;
+    }
+
+    async function runSearch(q: string) {
+      if (!q || q.length == 0) return;
+      try {
+        const results = await searchSongs(q);
+
+        loadingEl?.classList.add("hidden");
+
+        const songs = Array.isArray(results.songs) ? results.songs : [];
+        const authors = Array.isArray(results.authors)
+          ? results.authors
+          : results.authors
+            ? [results.authors]
+            : [];
+        const playlists = Array.isArray(results.playlists)
+          ? results.playlists
+          : results.playlists
+            ? [results.playlists]
+            : [];
+        const genres = Array.isArray(results.genres)
+          ? results.genres
+          : results.genres
+            ? [results.genres]
+            : [];
+
+        let hasAny = false;
+
+        // Songs
+        if (songs.length > 0) {
+          hasAny = true;
+          songsSection?.classList.remove("hidden");
+
+          if (songsList) {
+            songsList.innerHTML = songs
+              .map(
+                (song) => `
+              <div class="hw-search-song-row group flex items-center gap-3 px-3 py-2 rounded-xl transition-all duration-150 cursor-pointer hover:bg-[#1E1E1E]"
+                data-song='${JSON.stringify(song).replace(/'/g, "&#39;")}'>
+                <div class="w-8 flex items-center justify-center">
+                  <button class="text-[#FF6B00] transition-all hover:scale-110">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                  </button>
+                </div>
+                <div class="w-10 h-10 rounded-lg overflow-hidden flex-shrink-0" style="background: #1E1E1E;">
+                  <img src="${coverUrl(song.id_song)}" alt="${song.title}"
+                    class="w-full h-full object-cover"
+                    onerror="this.style.display='none';"
+                    loading="lazy" />
+                </div>
+                <div class="flex-1 min-w-0">
+                  <p class="text-sm font-medium truncate" style="color: #F5F5F5;">${song.title}</p>
+                  <p class="text-xs truncate" style="color: #8A8A8A;">${song.authors ?? "Unknown artist"}</p>
+                </div>
+                <p class="text-xs hidden md:block w-32 truncate" style="color: #8A8A8A;">${song.albums ?? "—"}</p>
+                <p class="text-xs tabular-nums w-10 text-right flex-shrink-0" style="color: #8A8A8A;">${formatDuration(song.duration)}</p>
+              </div>
+            `,
+              )
+              .join("");
+          }
+
+          document.querySelectorAll<HTMLElement>(".hw-search-song-row").forEach((row) => {
+            row.addEventListener("click", () => {
+              const raw = row.dataset.song;
+              if (!raw) return;
+              const song = JSON.parse(raw);
+              getPlayer().play(song);
+            });
+          });
+        }
+
+        // Authors
+        if (authors.length > 0) {
+          hasAny = true;
+          authorsSection?.classList.remove("hidden");
+          const names = authors
+            .map((a) => (typeof a === "string" ? a : a.name))
+            .filter(Boolean);
+          if (authorsList) {
+            authorsList.innerHTML = names
+              .map((n) => chip(n, `/search?q=${encodeURIComponent(n)}`))
+              .join("");
+          }
+        }
+
+        // Playlists
+        if (playlists.length > 0) {
+          hasAny = true;
+          playlistsSection?.classList.remove("hidden");
+          if (playlistsList) {
+            playlistsList.innerHTML = playlists
+              .filter(Boolean)
+              .map((p: any) => typeof p === "string" 
+                ? chip(p, `/search?q=${encodeURIComponent(p)}`) 
+                : chip(p.name, `/playlist/${p.id_playlist}`)
+              )
+              .join("");
+          }
+        }
+
+        // Genres
+        if (genres.length > 0) {
+          hasAny = true;
+          genresSection?.classList.remove("hidden");
+          const names = genres
+            .map((g) => (typeof g === "string" ? g : g.name))
+            .filter(Boolean);
+          if (genresList) {
+            genresList.innerHTML = names
+              .map(
+                (n) => `
+              <span class="px-3 py-1.5 rounded-full text-xs font-medium"
+                style="background: rgba(255,214,0,0.1); border: 1px solid rgba(255,214,0,0.3); color: #FFD600;">
+                ${n}
+              </span>
+            `,
+              )
+              .join("");
+          }
+        }
+
+        if (!hasAny) emptyEl?.classList.remove("hidden");
+      } catch (err) {
+        loadingEl?.classList.add("hidden");
+        emptyEl?.classList.remove("hidden");
+        console.error(err);
+      }
+    }
+
+    if (query) runSearch(query);
+  });
+</script>

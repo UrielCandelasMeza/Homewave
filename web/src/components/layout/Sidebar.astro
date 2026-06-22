@@ -1,0 +1,297 @@
+---
+/**
+ * Sidebar — navigation + user playlists.
+ */
+interface Props {
+  cookieHeader: string;
+}
+
+const { cookieHeader } = Astro.props;
+const currentPath = Astro.url.pathname;
+
+// No server-side playlist list — client-side hydration via localStorage
+---
+
+<nav
+  class="flex flex-col h-full py-4 px-3 gap-1"
+  style="font-family: 'Inter', sans-serif;">
+  <!-- Logo -->
+  <a
+    href="/"
+    class="flex items-center gap-2.5 px-2 py-3 mb-4 no-underline group">
+    <div
+      class="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 transition-transform group-hover:scale-105"
+      style="background: #FF6B00;">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+        <path
+          d="M9 19V6l12-3v13M9 19c0 1.1-.9 2-2 2s-2-.9-2-2 .9-2 2-2 2 .9 2 2zm12-3c0 1.1-.9 2-2 2s-2-.9-2-2 .9-2 2-2 2 .9 2 2z"
+          stroke="white"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"></path>
+      </svg>
+    </div>
+    <span
+      class="text-lg font-bold leading-none"
+      style="font-family: 'Outfit', sans-serif; color: #F5F5F5;">Homewave</span
+    >
+  </a>
+
+  <!-- Primary Nav -->
+  <div class="flex flex-col gap-0.5 mb-4">
+    <a
+      href="/"
+      class:list={[
+        "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 no-underline",
+        currentPath === "/"
+          ? "text-hw-orange bg-hw-orange-glow"
+          : "text-hw-gray-mid hover:text-hw-white hover:bg-hw-black-lighter",
+      ]}>
+      <svg
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+        <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"
+        ></path><polyline points="9 22 9 12 15 12 15 22"></polyline>
+      </svg>
+      Home
+    </a>
+
+    <a
+      href="/search"
+      class:list={[
+        "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 no-underline",
+        currentPath === "/search"
+          ? "text-hw-orange bg-hw-orange-glow"
+          : "text-hw-gray-mid hover:text-hw-white hover:bg-hw-black-lighter",
+      ]}>
+      <svg
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+        <circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path>
+      </svg>
+      Search
+    </a>
+
+    <a
+      href="/add"
+      class:list={[
+        "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 no-underline",
+        currentPath === "/add"
+          ? "text-hw-orange bg-hw-orange-glow"
+          : "text-hw-gray-mid hover:text-hw-white hover:bg-hw-black-lighter",
+      ]}>
+      <svg
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"></circle><line
+          x1="12"
+          x2="12"
+          y1="8"
+          y2="16"></line><line x1="8" x2="16" y1="12" y2="12"></line>
+      </svg>
+      Add Music
+    </a>
+  </div>
+
+  <!-- Divider -->
+  <div class="border-t mx-2 mb-3" style="border-color: #3A3A3A;"></div>
+
+  <!-- Your Library header -->
+  <div class="flex items-center justify-between px-2 mb-2">
+    <span
+      class="text-xs font-semibold uppercase tracking-wider"
+      style="color: #8A8A8A;">Your Library</span
+    >
+    <button
+      id="btn-create-playlist"
+      class="w-6 h-6 rounded flex items-center justify-center transition-all duration-150 hover:bg-hw-black-lighter"
+      title="Create playlist"
+      style="color: #8A8A8A;">
+      <svg
+        width="14"
+        height="14"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.5"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+        <line x1="12" x2="12" y1="5" y2="19"></line><line
+          x1="5"
+          x2="19"
+          y1="12"
+          y2="12"></line>
+      </svg>
+    </button>
+  </div>
+
+  <!-- Playlist list (hydrated by client script) -->
+  <div
+    id="sidebar-playlists"
+    class="flex flex-col gap-0.5 overflow-y-auto flex-1">
+    <!-- Loading skeleton -->
+    <div class="flex flex-col gap-2 px-2">
+      {
+        Array.from({ length: 4 }).map(() => (
+          <div
+            class="h-8 rounded-md animate-pulse"
+            style="background: #1E1E1E;"
+          />
+        ))
+      }
+    </div>
+  </div>
+</nav>
+
+<!-- Create Playlist Modal -->
+<div
+  id="modal-create-playlist"
+  class="hidden fixed inset-0 z-50 flex items-center justify-center p-4"
+  style="background: rgba(0,0,0,0.7); backdrop-filter: blur(4px);">
+  <div
+    class="w-full max-w-sm rounded-2xl p-6 shadow-2xl"
+    style="background: #1E1E1E; border: 1px solid #3A3A3A;">
+    <h2
+      class="text-lg font-bold mb-4"
+      style="font-family: 'Outfit', sans-serif; color: #F5F5F5;">
+      New Playlist
+    </h2>
+    <input
+      id="input-playlist-name"
+      type="text"
+      placeholder="Playlist name"
+      maxlength="80"
+      class="w-full px-4 py-3 rounded-xl text-sm outline-none transition-all mb-3"
+      style="background: #141414; border: 1px solid #3A3A3A; color: #D4D4D4;"
+    />
+    <textarea
+      id="input-playlist-desc"
+      placeholder="Description (optional)"
+      rows="2"
+      class="w-full px-4 py-3 rounded-xl text-sm outline-none resize-none transition-all mb-4"
+      style="background: #141414; border: 1px solid #3A3A3A; color: #D4D4D4;"
+    ></textarea>
+    <div class="flex gap-3">
+      <button
+        id="btn-cancel-playlist"
+        class="flex-1 py-2.5 rounded-xl text-sm font-medium transition-all"
+        style="background: #3A3A3A; color: #D4D4D4;">
+        Cancel
+      </button>
+      <button
+        id="btn-save-playlist"
+        class="flex-1 py-2.5 rounded-xl text-sm font-semibold transition-all"
+        style="background: #FF6B00; color: white;">
+        Create
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { createPlaylist } from "../../lib/playlists";
+
+  document.addEventListener("astro:page-load", () => {
+    const listEl = document.getElementById("sidebar-playlists");
+    const modal = document.getElementById("modal-create-playlist");
+    const btnOpen = document.getElementById("btn-create-playlist");
+    const btnCancel = document.getElementById("btn-cancel-playlist");
+    const btnSave = document.getElementById("btn-save-playlist");
+    const inputName = document.getElementById(
+      "input-playlist-name",
+    ) as HTMLInputElement;
+    const inputDesc = document.getElementById(
+      "input-playlist-desc",
+    ) as HTMLTextAreaElement;
+
+    if (!listEl || !modal || !btnOpen || !btnCancel || !btnSave || !inputName)
+      return;
+
+    async function renderPlaylists() {
+      try {
+        const { getPlaylists } = await import("../../lib/playlists");
+        const playlists = await getPlaylists();
+        listEl!.innerHTML = "";
+        if (playlists.length === 0) {
+          listEl!.innerHTML = `<p class="px-3 py-2 text-xs" style="color: #8A8A8A;">No playlists yet. Create one!</p>`;
+          return;
+        }
+        for (const p of playlists) {
+          const a = document.createElement("a");
+          a.href = `/playlist/${p.id_playlist}`;
+          a.className =
+            "flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm transition-all duration-150 no-underline";
+          a.style.cssText = "color: #D4D4D4;";
+          a.onmouseover = () => {
+            a.style.background = "#1E1E1E";
+          };
+          a.onmouseout = () => {
+            a.style.background = "";
+          };
+          a.innerHTML = `
+            <div style="width:32px;height:32px;border-radius:6px;display:flex;align-items:center;justify-content:center;background:#3A3A3A;color:#FF6B00;font-size:12px;font-weight:700;flex-shrink:0;">
+              ${p.name.charAt(0).toUpperCase()}
+            </div>
+            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;">${p.name}</span>
+            ${p.is_favorite ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="#FFD600" stroke="#FFD600" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>' : ""}
+          `;
+          listEl!.appendChild(a);
+        }
+      } catch {
+        listEl!.innerHTML = `<p class="px-3 py-2 text-xs" style="color: #8A8A8A;">Failed to load.</p>`;
+      }
+    }
+
+    // Open / close modal
+    btnOpen.addEventListener("click", () => modal!.classList.remove("hidden"));
+    btnCancel.addEventListener("click", () => modal!.classList.add("hidden"));
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) modal!.classList.add("hidden");
+    });
+
+    // Create playlist — saves to API then refreshes
+    btnSave.addEventListener("click", async () => {
+      const name = inputName.value.trim();
+      if (!name) {
+        inputName.focus();
+        return;
+      }
+      btnSave.textContent = "Creating…";
+      btnSave.setAttribute("disabled", "true");
+      try {
+        await createPlaylist(name, inputDesc?.value.trim() || undefined);
+        modal!.classList.add("hidden");
+        inputName.value = "";
+        if (inputDesc) inputDesc.value = "";
+        renderPlaylists();
+        // Notify other components like Home grid to refresh
+        window.dispatchEvent(new Event("hw:playlists-changed"));
+      } catch (err: any) {
+        alert(err.message ?? "Failed to create playlist");
+      } finally {
+        btnSave.textContent = "Create";
+        btnSave.removeAttribute("disabled");
+      }
+    });
+
+    renderPlaylists();
+  });
+</script>

@@ -1,0 +1,66 @@
+---
+import MainLayout from '../../layouts/MainLayout.astro';
+import SongCard from '../../components/ui/SongCard.astro';
+import { getAlbum } from '../../lib/albums';
+import type { SongDetail } from '../../lib/songs';
+
+const { id } = Astro.params;
+const cookieHeader = Astro.locals.cookieHeader;
+
+const album = await getAlbum(id as string, cookieHeader);
+
+if (!album) {
+  return Astro.redirect('/');
+}
+
+// Albums don't have a direct "get songs" endpoint — songs appear in search results
+// We show the album info and let the user search within it
+const COLORS = ['#FF6B00', '#FFD600', '#CC5500', '#FF8C33', '#FFE566'];
+const color = COLORS[album.name.charCodeAt(0) % COLORS.length];
+const releaseYear = album.release_date?.split('-')[0] ?? null;
+---
+
+<MainLayout title={album.name}>
+
+  <!-- Album Header -->
+  <div
+    class="flex items-end gap-6 mb-8 p-6 rounded-2xl"
+    style={`background: linear-gradient(135deg, ${color}22 0%, rgba(10,10,10,0) 100%);`}
+  >
+    <div
+      class="w-40 h-40 rounded-2xl flex items-center justify-center text-5xl font-black flex-shrink-0"
+      style={`font-family: 'Outfit', sans-serif; background: ${color}22; color: ${color};`}
+    >
+      {album.name.charAt(0).toUpperCase()}
+    </div>
+    <div class="flex-1 min-w-0">
+      <p class="text-xs font-semibold uppercase tracking-widest mb-1" style="color: #8A8A8A;">Album</p>
+      <h1
+        class="text-3xl font-black mb-2"
+        style="font-family: 'Outfit', sans-serif; color: #F5F5F5;"
+      >
+        {album.name}
+      </h1>
+      {album.description && (
+        <p class="text-sm mb-2" style="color: #8A8A8A;">{album.description}</p>
+      )}
+      {releaseYear && (
+        <p class="text-xs" style="color: #8A8A8A;">Released {releaseYear}</p>
+      )}
+    </div>
+  </div>
+
+  <div class="flex flex-col items-center justify-center py-12 gap-4">
+    <p class="text-sm text-center" style="color: #8A8A8A;">
+      Search for songs from this album to listen.
+    </p>
+    <a
+      href={`/search?q=${encodeURIComponent(album.name)}`}
+      class="px-5 py-2.5 rounded-lg text-sm font-medium no-underline"
+      style="background: #FF6B00; color: white;"
+    >
+      Search "{album.name}"
+    </a>
+  </div>
+
+</MainLayout>

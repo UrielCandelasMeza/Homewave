@@ -1,0 +1,7 @@
+fastapi[standard]
+bcrypt
+asyncpg
+python-dotenv
+PyJWT[cryptography]
+mutagen
+yt-dlp
